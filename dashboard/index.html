@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Colin | Command centre</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#e8edf2;font:16px system-ui}main{max-width:850px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}section,article{background:#1c2935;border:1px solid #354554;border-radius:12px;padding:20px;margin:16px 0}button,textarea{font:inherit;border-radius:8px;padding:12px}button{background:#b9e5dc;color:#102820;border:0;cursor:pointer}textarea{width:100%;background:#101820;color:white;border:1px solid #71808c;min-height:110px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}small{color:#b8c7d4}button:disabled{opacity:.5} [hidden]{display:none!important}
+</style><main><header><h1>Colin</h1><button id="auth">Sign in with Google</button></header><p id="status" role="status">Connecting…</p><div id="private" hidden><section><h2>Assign a task</h2><form id="form"><label for="prompt">What should Colin draft or plan?</label><textarea id="prompt" required maxlength="12000"></textarea><button id="submit">Queue task</button></form><small>Tasks run when your local worker is online.</small></section><section><h2>Recent tasks</h2><div id="tasks"></div></section></div></main><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {firebaseConfig} from './config.js';
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const el=id=>document.getElementById(id);
+let unsub=()=>{};
+const error=e=>{el('status').textContent=e.message;};
+el('auth').onclick=async()=>{try{if(auth.currentUser)await signOut(auth);else await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){error(e);}};
+onAuthStateChanged(auth,user=>{
+unsub();el('tasks').replaceChildren();el('private').hidden=!user;el('auth').textContent=user?'Sign out':'Sign in with Google';
+el('status').textContent=user?'Signed in. Worker availability is not monitored.':'Sign in to continue.';
+if(!user)return;
+unsub=onSnapshot(query(collection(db,'users',user.uid,'tasks'),orderBy('created','desc'),limit(30)),snap=>{
+el('tasks').replaceChildren();for(const doc of snap.docs){const t=doc.data(),a=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p'),r=document.createElement('pre');h.textContent=t.status;p.textContent=t.prompt;r.textContent=t.result||'';a.append(h,p,r);el('tasks').append(a);}
+},error);
+});
+el('form').onsubmit=async e=>{e.preventDefault();const user=auth.currentUser,prompt=el('prompt').value.trim();if(!user||!prompt)return;el('submit').disabled=true;try{await addDoc(collection(db,'users',user.uid,'tasks'),{kind:'draft',prompt,status:'queued',created:serverTimestamp()});el('prompt').value='';}catch(e){error(e);}finally{el('submit').disabled=false;}};
+</script></html>
