@@ -1,0 +1,5 @@
+# Local dashboard setup
+Do not deploy the example rules until replacing the owner UID with your Firebase Authentication user UID. The existing deny-all rules remain in force.
+Copy config.example.js to config.js and enter the exact Firebase web API key from the console. Serve this folder with python -m http.server 8000, then open http://localhost:8000. Add localhost to Firebase Authentication authorized domains if needed. Sign in with Google and obtain your UID from the Firebase Authentication users tab.
+Deploy the owner rules only after substituting the UID. Install worker/requirements-cloud.txt in a Python virtual environment. Configure Google Application Default Credentials locally with appropriate Firestore IAM permissions, set COLIN_OWNER_UID to the same UID, then run firebase_sync.py from worker. Never commit credentials. The worker uses privileged IAM access, not client rules.
+Submit a harmless draft and check queued, running and succeeded states. Interrupted running tasks currently require manual recovery. The dashboard is not yet hosted or tested.
