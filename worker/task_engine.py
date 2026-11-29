@@ -53,6 +53,9 @@ class Queue:
         try:
             if kind == "echo":
                 self.finish(ident,token,"succeeded",payload)
+            elif kind == "draft":
+                from model import generate
+                self.finish(ident,token,"succeeded",{"text":generate(payload["prompt"])})
             else:
                 self.finish(ident,token,"awaiting_approval",{"reason":"No authorized handler"})
         except Exception as exc:
